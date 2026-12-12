@@ -1,0 +1,37 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Spira" Manufacturer="Spira" Language="1033" Version="$(var.Version)" UpgradeCode="{3DA85945-6C12-4384-8E9E-857EE785FF7B}" Scope="perMachine" InstallerVersion="500">
+    <SummaryInformation Description="Spira • Windows x64" />
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of Spira is installed. Back up your data and uninstall it before reverting."/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="none"/>
+    <Property Id="SPIRA_OS">
+      <RegistrySearch Id="OsMajor" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentMajorVersionNumber" Type="raw" Bitness="always64"/>
+    </Property>
+    <Launch Condition='Installed OR (VersionNT64 AND MsiNTProductType = 1 AND SPIRA_OS = "#10")' Message="Windows 10 or 11 x64 desktop is required."/>
+    <Icon Id="SpiraIcon.ico" SourceFile="src\Spira.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="SpiraIcon.ico"/>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Spira">
+        <Component Id="Binary" Guid="{BD578BF0-9DA7-4109-84A3-596CC878EB28}" Bitness="always64">
+          <File Id="Exe" Source="$(var.Output)\Spira.exe" KeyPath="yes">
+            <Shortcut Id="LaunchSpira" Name="Spira" Directory="ProgramMenuFolder" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="SpiraIcon.ico"/>
+          </File>
+          <File Id="ServiceMarker" Source="packaging\service.mode"/>
+          <File Id="Notices" Source="$(var.Output)\NOTICE.txt"/>
+          <ServiceInstall Id="InstallSpiraAgent" Type="ownProcess" Name="SpiraAgent" DisplayName="Spira Agent" Description="Local device performance history" Start="auto" ErrorControl="normal" Account="NT AUTHORITY\LocalService" Arguments="--service" Vital="yes"/>
+          <ServiceControl Id="ControlSpiraAgent" Name="SpiraAgent" Start="install" Stop="both" Remove="uninstall" Wait="yes"/>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAFOLDER" Name="Spira">
+        <Component Id="History" Guid="{E5CF17BB-907A-4E91-B272-A5ED24155D9E}" KeyPath="yes" Bitness="always64">
+          <CreateFolder>
+            <PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;LS)(A;OICI;0x1200a9;;;BU)" />
+          </CreateFolder>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Complete" Title="Spira" Level="1"><ComponentRef Id="Binary"/><ComponentRef Id="History"/></Feature>
+  </Package>
+</Wix>
