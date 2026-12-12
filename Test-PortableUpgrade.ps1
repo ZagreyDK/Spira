@@ -8,8 +8,8 @@ param(
     [Parameter(Mandatory)][string]$Scratch
 )
 $ErrorActionPreference='Stop'
-if((Get-Item -LiteralPath $OldExe).VersionInfo.FileVersion -ne '0.1.0.0' -or
-   (Get-Item -LiteralPath $NewExe).VersionInfo.FileVersion -ne '0.2.0.0'){throw 'Expected portable 0.1.0 and 0.2.0.'}
+if((Get-Item -LiteralPath $OldExe).VersionInfo.FileVersion -ne '0.2.0.0' -or
+   (Get-Item -LiteralPath $NewExe).VersionInfo.FileVersion -ne '0.3.0.0'){throw 'Expected portable 0.2.0 and 0.3.0.'}
 if (Get-Process -Name Spira -ErrorAction SilentlyContinue | Where-Object {$_.Path -and $_.Path -ne "$env:ProgramFiles\Spira\Spira.exe"}) {throw 'Close existing portable instances before testing.'}
 $folder=(New-Item -ItemType Directory -Path (Join-Path $Scratch ('UpgradeTest-'+[Guid]::NewGuid().ToString('N')))).FullName
 $data=New-Item -ItemType Directory -Path "$folder\Data"
@@ -49,7 +49,7 @@ if stage>1:
  assert len(rows)>len(old) and [list(row) for row in rows[:len(old)]]==old
  assert db.execute('select count(*) from links').fetchone()[0]>=1
 else:
- assert db.execute("select count(*) from sqlite_master where name='links'").fetchone()[0]==0
+ assert db.execute("select count(*) from sqlite_master where name='links'").fetchone()[0]==1
 prev.write_text(json.dumps(rows))
 print('History checked:',len(rows),'samples')
 '@ | & $Python - $folder $run

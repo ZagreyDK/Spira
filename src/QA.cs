@@ -16,6 +16,7 @@ internal static class SelfTest {
         Directory.CreateDirectory(Paths.Root);
         var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
         Acceptance.Run();
+        Task.Run(ChatQA.Network).GetAwaiter().GetResult();
         var db=new Store(Paths.Root);db.Init();
         var now=Paths.Now;
         Check(Policy.Load(Paths.Root)==new Policy(),"Default policy");
@@ -120,6 +121,7 @@ internal partial class Shell{
         WindowStartupLocation=WindowStartupLocation.Manual;Left=-3000;Top=10;Height=862;
         ShowInTaskbar=false;running=true;last=store.Last();
         LayoutShell();Show();Pump(350);
+        ChatPreview(Pump);
         SelfTest.Check(!Report(store,last).Contains("TestApp"),"Report excludes process names");
         for(int i=0;i<6;i++){
             Palette.Dark=i==5;page=i%5;LayoutShell();Pump(390);
@@ -165,7 +167,7 @@ internal partial class Shell{
         IEnumerable<string> AllText()=>Tree(center).OfType<System.Windows.Controls.TextBlock>().Select(t=>t.Text);
         var safe=CollectSection("summary",last);
         SelfTest.Check(!JsonSerializer.Serialize(safe).Contains(Environment.MachineName,StringComparison.OrdinalIgnoreCase)&&!JsonSerializer.Serialize(safe).Contains("TestApp"),"Summary excludes computer and process names");
-        var large=new Sheet("Пример",new[]{"Название","Версия","Дата"},Enumerable.Range(1,350).Select(i=>new[]{"Тест "+i,"Версия 0.2",DateTime.Today.ToShortDateString()}).ToList(),"Синтетические строки");
+        var large=new Sheet("Пример",new[]{"Название","Версия","Дата"},Enumerable.Range(1,350).Select(i=>new[]{"Тест "+i,"Версия 0.3",DateTime.Today.ToShortDateString()}).ToList(),"Синтетические строки");
         foreach(var ext in new[]{"json","pdf","xlsx"}){
             var file=System.IO.Path.GetFullPath("bulk."+ext);
             var task=Task.Run(()=>Reports.Write(file,new[]{safe,large}));

@@ -5,6 +5,10 @@ namespace Spira;
 
 internal static class Program {
     [STAThread] static int Main(string[] args){
+        if(args.Length==1&&args[0]=="--relay-service"){
+            if(Environment.UserInteractive)return 1;
+            ServiceBase.Run(new RelayService());return 0;
+        }
         if(args.Length==1&&args[0]=="--service"){
             if(Environment.UserInteractive||!Paths.Installed)return 1;
             ServiceBase.Run(new Agent());return 0;
@@ -45,10 +49,12 @@ internal static class Program {
                 MessageBox.Show((summary.Rows.Count==0?"Нет доступных устройств.":string.Join("\n\n",lines))+"\n\n"+summary.Note,"Spira · Состояние дисков");
                 return 0;
             }
-            if(args.Length!=0)return 4;
+            bool lab=args.Length==1&&args[0]=="--sandbox";
+            bool startup=args.Length==1&&args[0]=="--tray";
+            if(args.Length!=0&&!lab&&!startup)return 4;
             using var wake=new EventWaitHandle(false,EventResetMode.AutoReset,Paths.Installed?@"Local\Spira.Installed.Show":@"Local\Spira.Portable.Show");
             using var guard=new Mutex(true,Paths.Installed?@"Local\Spira.Installed":@"Local\Spira.Portable",out var first);
-            if(!first){wake.Set();return 0;}
+            if(!first){if(!startup)wake.Set();return 0;}
             Directory.CreateDirectory(Paths.Profile);
             var app=new Application();
             app.DispatcherUnhandledException+=(_,e)=>{
@@ -56,6 +62,7 @@ internal static class Program {
                 Paths.Fault(Paths.Profile,e.Exception);MessageBox.Show(e.Exception.Message,"Spira");
             };
             var window=new Shell();
+            if(lab||startup)window.Loaded+=(_,_)=>window.StartChatMode(lab);
             var registration=ThreadPool.RegisterWaitForSingleObject(wake,(_,_)=>window.Dispatcher.BeginInvoke(window.Restore),null,Timeout.Infinite,false);
             try{app.Run(window);}finally{registration.Unregister(null);}
             return 0;

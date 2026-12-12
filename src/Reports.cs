@@ -12,7 +12,7 @@ internal static class Reports {
         try{
             switch(Path.GetExtension(file).ToLowerInvariant()){
                 case ".json":
-                    var report=new{schema="spira.local/1",version="0.2.0",created=DateTimeOffset.Now,
+                    var report=new{schema="spira.local/1",version="0.3.0",created=DateTimeOffset.Now,
                         sections=sheets.Select(s=>new{title=s.Name,note=s.Note,columns=s.Headers,rows=s.Rows})};
                     File.WriteAllText(tmp,JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true,Encoder=System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All)}),new UTF8Encoding(false));break;
                 case ".xlsx":Excel(tmp,sheets);break;
@@ -119,7 +119,7 @@ internal static class Reports {
                 g?.Dispose();
                 var p=pdf.AddPage();p.Size=PdfSharp.PageSize.A4;p.Orientation=PdfSharp.PageOrientation.Landscape;
                 g=XGraphics.FromPdfPage(p);
-                g.DrawString("SPIRA     /     0.2",strong,accent,30,30);
+                g.DrawString("SPIRA     /     0.3",strong,accent,30,30);
                 g.DrawString(time,body,ink,706,30);
                 g.DrawString(sheet.Name,title,ink,30,61);
                 y=81;
