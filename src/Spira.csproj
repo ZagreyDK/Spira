@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>WinExe</OutputType>
+  <TargetFramework>net10.0-windows</TargetFramework>
+  <UseWPF>true</UseWPF>
+  <UseWindowsForms>true</UseWindowsForms>
+  <Nullable>enable</Nullable>
+  <ApplicationIcon>Spira.ico</ApplicationIcon>
+  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  <AssemblyName>Spira</AssemblyName>
+  <Version>0.1.0</Version>
+  <Product>Spira</Product>
+  <Company>Spira</Company>
+  <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
+  <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  <SelfContained>true</SelfContained>
+  <PublishSingleFile>true</PublishSingleFile>
+  <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  <DebugType>embedded</DebugType>
+ </PropertyGroup>
+ <ItemGroup>
+  <Resource Include="Logo.png"/>
+  <Resource Include="Spira.ico"/>
+  <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16"/>
+  <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16"/>
+ </ItemGroup>
+</Project>
