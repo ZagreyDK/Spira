@@ -1,0 +1,33 @@
+# Builds, test runs, packaging output
+bin/
+obj/
+artifacts/
+.vs/
+*.user
+*.suo
+*.msi
+*.exe
+*.wixpdb
+*.pdb
+*.zip
+
+# Local telemetry, reports and private settings
+Data/
+Snapshots/
+InstallLogs/
+Spira-backup-*/
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.json
+!src/packages.lock.json
+*.pdf
+*.xlsx
+appearance.txt
+close-to-tray.txt
+.env
+.env.*
+*.pem
+*.key
+*.pfx
