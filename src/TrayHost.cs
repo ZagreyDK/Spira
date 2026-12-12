@@ -23,7 +23,7 @@ internal sealed class TrayHost:IDisposable {
         try{using var borrowed=Drawing.Icon.FromHandle(h);return (Drawing.Icon)borrowed.Clone();}
         finally{DestroyIcon(h);}
     }
-    public TrayHost(Action show,Action settings,Action exit,Action? chat=null,Action? animate=null){
+    public TrayHost(Action show,Action settings,Action exit,Action? chat=null){
         using var ico=System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Spira.ico")).Stream;
         icon=new Drawing.Icon(ico,32,32);
         pulse=Variant(2,false);dot=Variant(0,true);
@@ -33,13 +33,12 @@ internal sealed class TrayHost:IDisposable {
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Настройки",null,(_,_)=>settings());
         menu.Items.Add(Paths.Installed?"Выйти из интерфейса":"Выйти и остановить сбор",null,(_,_)=>exit());
-        Icon=new Forms.NotifyIcon{Icon=icon,ContextMenuStrip=menu,Text="Spira 0.3.1",Visible=true};
+        Icon=new Forms.NotifyIcon{Icon=icon,ContextMenuStrip=menu,Text="Spira 0.3.2",Visible=true};
         menu.Items.Add("Личные сообщения",null,(_,_)=>(chat??show)());
         Icon.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)(chat??show)();};
         Icon.BalloonTipClicked+=(_,_)=> (chat??show)();
         beat.Interval=TimeSpan.FromSeconds(Random.Shared.Next(8,16));
         beat.Tick+=(_,_)=>{
-            if(step==0)animate?.Invoke();
             Icon.Icon=step is 0 or 2?pulse:unread>0?dot:icon;
             beat.Interval=TimeSpan.FromMilliseconds(step switch{0=>130,1=>125,2=>115,_=>Random.Shared.Next(8000,15001)});
             step=(step+1)%4;
@@ -55,7 +54,7 @@ internal sealed class TrayHost:IDisposable {
     string current="Ожидание замера";
     void Display(){
         var line=current+(alerts>0?"   ·   Отклонений "+alerts:"");
-        var hint="Spira 0.3.1   ·   "+(unread>0?"Непрочитанных "+unread+"   ·   ":"")+line;
+        var hint="Spira 0.3.2   ·   "+(unread>0?"Непрочитанных "+unread+"   ·   ":"")+line;
         Icon.Text=hint[..Math.Min(125,hint.Length)];load.Text=line;
     }
     public void Alerts(int count){alerts=count;Display();}

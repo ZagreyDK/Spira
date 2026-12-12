@@ -9,7 +9,7 @@ namespace Spira;
 
 internal partial class Shell {
     static string Report(Store db,PointData? current){
-        var b=new StringBuilder("Spira 0.3.1  ·  Локальная диагностика\n");
+        var b=new StringBuilder("Spira 0.3.2  ·  Локальная диагностика\n");
         var drive=Inspect.SystemDrive;
         b.AppendLine($"Windows {Environment.OSVersion.Version} x64   ·   логических процессоров {Environment.ProcessorCount}");
         b.AppendLine($"ОЗУ {Probe.Ram().total:N1} ГиБ   ·   системный диск {MB(drive.AvailableFreeSpace)} свободно из {MB(drive.TotalSize)}");
@@ -221,7 +221,7 @@ internal partial class Shell {
                 backupResult.Text="Проверено   ·   "+dest;
             }catch(Exception e){backupResult.Text="Копия не завершена. "+e.Message;}
         }
-        ShowBody(Col(Heading("Настройки","Spira 0.3.1   /   x64"),TraySettings(),Gap(Box(options),0,16),
+        ShowBody(Col(Heading("Настройки","Spira 0.3.2   /   x64"),TraySettings(),Gap(Box(options),0,16),
             Gap(Box(Col(Split(H("Данные на этом компьютере"),Button("Резервная копия",Backup,true)),backupResult,Gap(Info($"История   ·   {size}   ·   {store.FileName}"),0,11),
             Gap(Info("Снимки   ·   "+SnapDir),0,8),Divider(),
             Info("Показатели собираются локально. Раз в минуту сохраняются имена пяти доступных процессов и нагрузка, раз в час проверяется список установленного ПО. Эти списки доступны пользователям данного ПК."),

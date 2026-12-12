@@ -35,7 +35,7 @@ internal partial class Shell {
         public ChatWindow(Shell owner,ChatClient backend,bool staff,bool test,bool pair) {
             shell=owner;client=backend;employee=staff;lab=test;
             if(pair){selected=Other;listing=false;}
-            Title=test?"Spira 0.3.1 · Песочница · "+(staff?"Анна Белова":"Олег Крылов, ИТ"):"Spira 0.3.1 · Личные сообщения";
+            Title=test?"Spira 0.3.2 · Песочница · "+(staff?"Анна Белова":"Олег Крылов, ИТ"):"Spira 0.3.2 · Личные сообщения";
             Icon=owner.Icon;UseLayoutRounding=true;
             FontFamily=new FontFamily("Segoe UI");
             TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
@@ -244,8 +244,8 @@ internal partial class Shell {
                     }
                 }
                 line.HorizontalAlignment=A.Right;
-                content.Children.Add(Gap(line,0,5));
                 var bubble=Box(content,11,item.Mine?Soft:Paper,14);
+                content.Children.Add(Gap(MessageFooter(item,line,bubble),0,3));
                 bubble.CornerRadius=item.Mine?new CornerRadius(14,14,3,14):new CornerRadius(14,14,14,3);
                 bubble.HorizontalAlignment=item.Mine?A.Right:A.Left;
                 messages.Children.Add(Gap(bubble,item.Mine?40:0,7,item.Mine?0:40));

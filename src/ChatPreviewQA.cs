@@ -29,6 +29,14 @@ internal partial class Shell {
         staffChat.Type("Готово, прикрепила.",new("Spira-Report-demo.txt",Encoding.UTF8.GetBytes("Пример диагностической сводки")));
         pump(420);
         SelfTest.Check(primary.Log.History(ChatLab.Staff).Count==3&&user.Log.History(ChatLab.Admin).Count==3,"Send and receive from both chat windows");
+        mainChat.TestPicker(pump);
+        staffChat.ReactForTest(1,"👍");
+        for(int i=0;i<80&&primary.Log.History(ChatLab.Staff)[1].PeerReaction!="👍";i++)pump(50);
+        SelfTest.Check(primary.Log.History(ChatLab.Staff)[1].PeerReaction=="👍","WPF reaction reaches the other desktop window");
+        mainChat.ReactForTest(2,"❤️");
+        for(int i=0;i<80&&user.Log.History(ChatLab.Admin)[2].PeerReaction!="❤️";i++)pump(50);
+        SelfTest.Check(user.Log.History(ChatLab.Admin)[2].PeerReaction=="❤️","Reaction received on attachment");
+        TestLogo(pump);
         mainChat.CheckActions(pump,"light",true);
         mainChat.Capture("Chat-Light.png",pump);
         mainChat.ShowDirectoryTest(pump);

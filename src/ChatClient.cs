@@ -41,6 +41,11 @@ internal sealed class ChatClient : IDisposable {
             Log.Cancel(id);
         }
     }
+    public void React(ChatItem message,string symbol) {
+        if(!people.Any(p=>p.Id==message.Peer))throw new InvalidOperationException("Сотрудник недоступен.");
+        Log.ToggleReaction(message,symbol);
+        Wake();
+    }
     public void Clear(string peer) {
         lock(gate) {upload?.Cancel();Log.Clear(peer);}
     }
@@ -89,6 +94,14 @@ internal sealed class ChatClient : IDisposable {
                         Wake();Changed?.Invoke(null);
                     }
                     break;
+                case "reaction":
+                    if(!people.Any(p=>p.Id==packet.Peer))break;
+                    if(Log.AcceptReaction(packet))Changed?.Invoke(null);
+                    await wire.Send(new("reaction-ack",packet.Peer,packet.Id),null,ct);
+                    break;
+                case "reaction-ack":
+                    if(Log.ConfirmReaction(packet.Peer,packet.Id)){ Wake();Changed?.Invoke(null); }
+                    break;
             }
         }
     }
@@ -96,12 +109,15 @@ internal sealed class ChatClient : IDisposable {
         long nextPing=0;
         var retry=new Dictionary<Guid,long>();
         while(!ct.IsCancellationRequested) {
-            if(Paths.Now>=nextPing) {await wire.Send(new("ping"),null,ct);nextPing=Paths.Now+15;}
+            if(Paths.Now>=nextPing) {await wire.Send(new("ping",Text:ChatFrame.ReactionSupport),null,ct);nextPing=Paths.Now+15;}
             var ready=people.Where(p=>p.Online).Select(p=>p.Id).ToHashSet();
             (ChatFrame packet,byte[]? bytes)? next;
             using var send=CancellationTokenSource.CreateLinkedTokenSource(ct);
             lock(gate){
                 next=ready.Count==0?null:Log.Next(ready);
+                if(next==null && ready.Count!=0 &&
+                   Log.NextReaction(people.Where(p=>p.Online && p.Reactions).Select(p=>p.Id).ToHashSet()) is {} reaction)
+                    next=(reaction,null);
                 if(next!=null){sending=next.Value.packet.Id;upload=send;}
             }
             int delay=15000;

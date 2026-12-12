@@ -1,13 +1,26 @@
 using Microsoft.Data.Sqlite;
 namespace Spira;
 
-internal record ChatItem(Guid Id,string Peer,bool Mine,long Time,string Text,string Name,int Size,bool Pending);
+internal record ChatItem(Guid Id,string Peer,bool Mine,long Time,string Text,string Name,int Size,bool Pending,
+                         string OwnReaction="", string PeerReaction="", bool ReactionPending=false);
 internal record ChatSummary(string Peer,long Last,int Unread,int Pending);
 
 // An attachment and its message are committed together before acknowledging receipt.
 // Each Windows profile and each lab role gets a different database. No telemetry connection.
-internal sealed class ChatLog {
+internal sealed partial class ChatLog {
     readonly string database;
+    public static int StoredUnread(string directory){
+        string file=Path.Combine(directory,"History.db");
+        if(!File.Exists(file))return 0;
+        try{
+            using var c=new SqliteConnection(new SqliteConnectionStringBuilder{
+                DataSource=file,Mode=SqliteOpenMode.ReadOnly,Pooling=false,DefaultTimeout=1
+            }.ToString());
+            c.Open();
+            using var cmd=Command(c,"SELECT count(*) FROM messages WHERE unread=1");
+            return Convert.ToInt32(cmd.ExecuteScalar());
+        }catch(SqliteException){return 0;}
+    }
     public ChatLog(string directory) {
         Directory.CreateDirectory(directory);
         database=new SqliteConnectionStringBuilder{DataSource=Path.Combine(directory,"History.db"),Pooling=false}.ToString();
@@ -21,6 +34,12 @@ internal sealed class ChatLog {
             CREATE INDEX IF NOT EXISTS queue ON messages(pending,seq);
             CREATE INDEX IF NOT EXISTS history ON messages(peer,seq);
             CREATE TABLE IF NOT EXISTS localbook (id INTEGER PRIMARY KEY, people TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS reactions (
+                message INTEGER PRIMARY KEY, own TEXT NOT NULL DEFAULT '', other TEXT NOT NULL DEFAULT '',
+                revision INTEGER NOT NULL DEFAULT 0, received INTEGER NOT NULL DEFAULT 0, operation TEXT);
+            CREATE UNIQUE INDEX IF NOT EXISTS pending_reactions ON reactions(operation) WHERE operation IS NOT NULL;
+            CREATE TRIGGER IF NOT EXISTS drop_reactions AFTER DELETE ON messages
+                BEGIN DELETE FROM reactions WHERE message=OLD.seq; END;
             """);
         command.ExecuteNonQuery();
     }
@@ -73,10 +92,16 @@ internal sealed class ChatLog {
     }
     public List<ChatItem> History(string peer,int limit=60) {
         using var c=Open();
-        using var cmd=Command(c,"SELECT id,peer,mine,tm,body,filename,size,pending FROM messages WHERE peer=@p0 ORDER BY seq DESC LIMIT @p1",peer,limit);
+        using var cmd=Command(c,"""
+            SELECT id,peer,mine,tm,body,filename,size,pending,
+                   coalesce(r.own,''),coalesce(r.other,''),r.operation IS NOT NULL
+            FROM messages m LEFT JOIN reactions r ON r.message=m.seq
+            WHERE m.peer=@p0 ORDER BY m.seq DESC LIMIT @p1
+            """,peer,limit);
         using var r=cmd.ExecuteReader();
         var rows=new List<ChatItem>();
-        while(r.Read())rows.Add(new(Guid.Parse(r.GetString(0)),peer,r.GetBoolean(2),r.GetInt64(3),r.GetString(4),r.GetString(5),r.GetInt32(6),r.GetBoolean(7)));
+        while(r.Read())rows.Add(new(Guid.Parse(r.GetString(0)),peer,r.GetBoolean(2),r.GetInt64(3),r.GetString(4),
+            r.GetString(5),r.GetInt32(6),r.GetBoolean(7),r.GetString(8),r.GetString(9),r.GetBoolean(10)));
         rows.Reverse();return rows;
     }
     public byte[]? FileData(ChatItem item) {

@@ -20,7 +20,7 @@ internal partial class Shell{
     readonly TextBlock badge=new(){FontWeight=FontWeights.Bold,FontSize=12,VerticalAlignment=V.Center};
     void SetupTray(){
         minimizeOnClose=!File.Exists(closeFile)||File.ReadAllText(closeFile)!="off";
-        try{tray=new TrayHost(Restore,()=>{Restore();Go(4);},ExitWindow,()=>OpenChat(),Beat);}
+        try{tray=new TrayHost(Restore,()=>{Restore();Go(4);},ExitWindow,()=>OpenChat());}
         catch(Exception e){Paths.Fault(Paths.Profile,e);}
         StateChanged+=(_,_)=>{
             if(WindowState!=WindowState.Minimized)maximized=WindowState==WindowState.Maximized;
@@ -50,9 +50,7 @@ internal partial class Shell{
     }
     FrameworkElement Navigation(){
         var panel=new DockPanel{Background=Paper,Width=187,LastChildFill=true};
-        emblem=new Image{Source=logo,Width=37,Height=37,RenderTransformOrigin=new Point(.5,.5),RenderTransform=new ScaleTransform()};
-        chatCount=Text("",12,Main,true);
-        var brand=Gap(Click(Row(emblem,Gap(Text("SPIRA",21,null,true),10),Gap(Text("0.3.1",12,Sub,true),8,5),Gap(chatCount,7)),()=>OpenChat(),"Открыть личные сообщения"),17,18,0,9);
+        var brand=MessageBrand();
         UpdateUnread();
         DockPanel.SetDock(brand,Dock.Top);panel.Children.Add(brand);
         var mode=Click(Row(Glyph(Dark?"\uE706":"\uE708"),Gap(Text(Dark?"Светлая тема":"Тёмная тема",13,Sub,true),10)),()=>{

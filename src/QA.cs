@@ -167,7 +167,7 @@ internal partial class Shell{
         IEnumerable<string> AllText()=>Tree(center).OfType<System.Windows.Controls.TextBlock>().Select(t=>t.Text);
         var safe=CollectSection("summary",last);
         SelfTest.Check(!JsonSerializer.Serialize(safe).Contains(Environment.MachineName,StringComparison.OrdinalIgnoreCase)&&!JsonSerializer.Serialize(safe).Contains("TestApp"),"Summary excludes computer and process names");
-        var large=new Sheet("Пример",new[]{"Название","Версия","Дата"},Enumerable.Range(1,350).Select(i=>new[]{"Тест "+i,"Версия 0.3.1",DateTime.Today.ToShortDateString()}).ToList(),"Синтетические строки");
+        var large=new Sheet("Пример",new[]{"Название","Версия","Дата"},Enumerable.Range(1,350).Select(i=>new[]{"Тест "+i,"Версия 0.3.2",DateTime.Today.ToShortDateString()}).ToList(),"Синтетические строки");
         foreach(var ext in new[]{"json","pdf","xlsx"}){
             var file=System.IO.Path.GetFullPath("bulk."+ext);
             var task=Task.Run(()=>Reports.Write(file,new[]{safe,large}));

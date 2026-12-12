@@ -5,7 +5,7 @@ using System.Collections.Concurrent;
 
 namespace Spira;
 
-internal record Contact(string Id, string Name, string Department, string Login, bool IT, bool Online = false) {
+internal record Contact(string Id, string Name, string Department, string Login, bool IT, bool Online = false, bool Reactions = false) {
     public static Contact[] Sort(IEnumerable<Contact> source) =>
         source.OrderBy(x => x.Name, StringComparer.Create(CultureInfo.GetCultureInfo("ru-RU"), true))
               .ThenBy(x => x.Login, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -18,7 +18,9 @@ internal record Contact(string Id, string Name, string Department, string Login,
 }
 
 internal record ChatFrame(string Op, string Peer = "", Guid Id = default, string Text = "",
-                          string Name = "", int Size = 0, Contact[]? People = null) {
+                          string Name = "", int Size = 0, Contact[]? People = null,
+                          Guid Target = default, bool TargetMine = false, long Revision = 0) {
+    public const string ReactionSupport = "spira.reactions/1";
     public const int Limit = 10 * 1024 * 1024;
     public void Validate(bool incoming) {
         if (Peer == null || Peer.Length > 200 || Text == null || Text.Length > 8000 || Name == null ||
@@ -30,6 +32,9 @@ internal record ChatFrame(string Op, string Peer = "", Guid Id = default, string
             "message" => Id != Guid.Empty && Peer.Length > 0 && People == null &&
                          (Name.Length > 0 || (Size == 0 && !string.IsNullOrWhiteSpace(Text))),
             "receipt" => Id != Guid.Empty && Peer.Length > 0 && Size == 0 && People == null,
+            "reaction" => Id!=Guid.Empty && Peer.Length>0 && Target!=Guid.Empty && Revision>0 &&
+                Size==0 && People==null && Name=="" && (Text=="" || ReactionSet.Valid(Text)),
+            "reaction-ack" => Id!=Guid.Empty && Peer.Length>0 && Size==0 && People==null && Name=="" && Text=="",
             "book" => incoming && Size == 0 && People is {Length: <= 2000},
             "ping" => Size == 0 && People == null,
             _ => false
@@ -40,6 +45,7 @@ internal record ChatFrame(string Op, string Peer = "", Guid Id = default, string
 
 // One writer per duplex stream. File bytes do not pass through the JSON serializer.
 internal sealed class ChatWire(Stream stream) : IDisposable {
+    internal volatile bool Reactions;
     readonly SemaphoreSlim writer = new(1,1);
     public async Task Send(ChatFrame packet, byte[]? bytes, CancellationToken stop, Action<int>? progress = null) {
         packet.Validate(true);
@@ -97,7 +103,8 @@ internal sealed class ChatRelay(IEnumerable<Contact> directory) : IDisposable {
     public Contact[] Visible(string id) {
         var me=accounts[id];
         return Contact.Sort(accounts.Values.Where(p=>Contact.Permitted(me,p))
-            .Select(p=>p with { Online=live.ContainsKey(p.Id) }));
+            .Select(p=>live.TryGetValue(p.Id,out var wire)
+                ?p with { Online=true,Reactions=wire.Reactions }:p));
     }
     // Per-stream serialization keeps presence ordered. A suspended client must not
     // block directory updates and message acknowledgements on all other streams.
@@ -118,9 +125,13 @@ internal sealed class ChatRelay(IEnumerable<Contact> directory) : IDisposable {
             Publish();
             while (!shutdown.IsCancellationRequested) {
                 var (frame,bytes)=await wire.Read(false,shutdown.Token);
-                if (frame.Op=="ping") { await wire.Send(new("ping"),null,shutdown.Token); continue; }
+                if (frame.Op=="ping") {
+                    if(!wire.Reactions && frame.Text==ChatFrame.ReactionSupport){ wire.Reactions=true;Publish(); }
+                    await wire.Send(new("ping"),null,shutdown.Token);continue;
+                }
                 if (!accounts.TryGetValue(frame.Peer,out var recipient) || !Contact.Permitted(me,recipient))continue;
                 if (live.TryGetValue(recipient.Id,out var remote)) {
+                    if(frame.Op is "reaction" or "reaction-ack" && (!wire.Reactions || !remote.Reactions))continue;
                     try { await remote.Send(frame with { Peer=id },bytes,shutdown.Token); }
                     catch { remote.Dispose(); }
                 }

@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Security.Principal;
 using static Spira.Palette;
 using Path=System.IO.Path;
@@ -11,12 +10,11 @@ namespace Spira;
 internal partial class Shell {
     static string foldsFile=>Path.Combine(Paths.Profile,"collapsed.txt");
     readonly HashSet<string> folded=File.Exists(foldsFile)?File.ReadAllLines(foldsFile).ToHashSet():new();
-    Image? emblem;
-    TextBlock? chatCount;
     ChatLab? lab;
     ChatClient? primary,secondary;
     ChatWindow? mainChat,staffChat;
     string? chatError;
+    int savedLabUnread;
     bool domainMode=>Paths.Installed&&File.Exists(DomainChat.Config);
     string chatRoot {
         get {
@@ -27,17 +25,14 @@ internal partial class Shell {
 #endif
         }
     }
-    void Beat(){
-        if(!IsVisible||emblem?.RenderTransform is not ScaleTransform zoom)return;
-        var motion=new DoubleAnimationUsingKeyFrames();
-        foreach(var (time,value) in new[]{(0,1.0),(140,1.075),(255,1.0),(375,1.045),(610,1.0)})
-            motion.KeyFrames.Add(new SplineDoubleKeyFrame(value,KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(time))));
-        zoom.BeginAnimation(ScaleTransform.ScaleXProperty,motion);
-        zoom.BeginAnimation(ScaleTransform.ScaleYProperty,motion);
-    }
     void InitChat() {
         try {
-            if(!domainMode)return;
+            if(!domainMode){
+                // Show the saved count before either lab window opens. This does not start the relay.
+                foreach(string labId in new[]{ChatLab.Admin,ChatLab.Staff})
+                    savedLabUnread+=ChatLog.StoredUnread(Path.Combine(chatRoot,"Lab",labId));
+                return;
+            }
             var config=DomainChat.Load();
             using var user=WindowsIdentity.GetCurrent();
             var id=user.User?.Value??throw new InvalidOperationException("Не удалось определить учётную запись Windows.");
@@ -68,8 +63,8 @@ internal partial class Shell {
                 return client.Log.Summary().Where(s=>allowed.Contains(s.Peer)).Sum(x=>x.Unread);
             }catch(Microsoft.Data.Sqlite.SqliteException){return 0;}
         }
-        int n=Count(primary)+Count(secondary);
-        if(chatCount!=null)chatCount.Text=n>0?(n>99?"99+":n.ToString()):"";
+        int n=primary==null?savedLabUnread:Count(primary)+Count(secondary);
+        ShowUnread(n);
         tray?.Messages(n);
     }
     void PrepareLab(){
@@ -84,7 +79,8 @@ internal partial class Shell {
             if(chatError!=null)throw new InvalidOperationException(chatError);
             PrepareLab();
             if(employee&&secondary==null)return;
-            if(!employee&&staffChat==null&&secondary!=null&&secondary.Log.Summary().Any(x=>x.Unread>0)&&!pair)
+            if(!employee&&!pair&&secondary!=null&&secondary.Log.Summary().Any(x=>x.Unread>0)&&
+               primary?.Log.Summary().Any(x=>x.Unread>0)!=true)
                 employee=true;
             ChatClient person=(employee?secondary:primary)??throw new InvalidOperationException("Перезапустите Spira для загрузки настроек.");
             var dialog=employee?staffChat:mainChat;
@@ -99,6 +95,10 @@ internal partial class Shell {
                 dialog.Width=Math.Min(525,Math.Max(430,(work.Width-32)/2));
                 dialog.Left=employee?Math.Min(work.Right-dialog.Width,work.Left+work.Width/2+5):Math.Max(work.Left,work.Left+work.Width/2-5-dialog.Width);
                 dialog.Top=work.Top+Math.Max(0,(work.Height-dialog.Height)/2);
+            }
+            if(!pair){
+                var unread=person.Log.Summary().FirstOrDefault(s=>s.Unread>0&&person.People.Any(p=>p.Id==s.Peer));
+                if(unread!=null)dialog.SelectPeer(unread.Peer);
             }
             dialog.Show();dialog.WindowState=WindowState.Normal;dialog.Activate();
         }catch(Exception e){MessageBox.Show("Не удалось открыть сообщения. "+e.Message,"Spira");}
@@ -137,7 +137,7 @@ internal partial class Shell {
         return Gap(section,0,7);
     }
     string SupportReport(PointData? sample) {
-        var sb=new StringBuilder("Spira 0.3.1   ·   "+Environment.MachineName+Environment.NewLine);
+        var sb=new StringBuilder("Spira 0.3.2   ·   "+Environment.MachineName+Environment.NewLine);
         sb.AppendLine(Report(store,sample));
         foreach(string key in new[]{"anomaly","events"}){
             try{
