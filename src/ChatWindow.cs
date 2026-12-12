@@ -35,7 +35,7 @@ internal partial class Shell {
         public ChatWindow(Shell owner,ChatClient backend,bool staff,bool test,bool pair) {
             shell=owner;client=backend;employee=staff;lab=test;
             if(pair){selected=Other;listing=false;}
-            Title=test?"Spira · Песочница · "+(staff?"Анна Белова":"Олег Крылов, ИТ"):"Spira · Личные сообщения";
+            Title=test?"Spira 0.3.1 · Песочница · "+(staff?"Анна Белова":"Олег Крылов, ИТ"):"Spira 0.3.1 · Личные сообщения";
             Icon=owner.Icon;UseLayoutRounding=true;
             FontFamily=new FontFamily("Segoe UI");
             TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);

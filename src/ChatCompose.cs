@@ -86,11 +86,7 @@ internal partial class Shell {
             var send=Click(Box(Glyph("\uE724",Brushes.White,18),11,Hex("#5746D0"),11),Send,"Отправить  ·  Enter");
             var editor=Box(Split(Placeholder(draft,"Написать сообщение…"),send),6,Bg,12);
             attachment=Col();ShowAttachment();
-            var paper=Click(Box(Row(Glyph("\uE723",Sub,15),Gap(Text("Файл до 10 МБ",12,Sub,true),6)),6,Paper,7),Pick,"Прикрепить файл или вставить снимок из буфера обмена");
-            var diag=Click(Box(Row(Glyph("\uE9D9",Main,15),Gap(Text("Прикрепить диагностику",12,Main,true),6)),7,Soft,8),Diagnostic,
-                "Сведения о компьютере помогут ИТ-специалисту найти причину неполадки.\nПеред отправкой вы сможете проверить данные.");
-            var tools=Row(paper,Gap(diag,4));
-            var area=Box(Col(attachment,editor,Gap(tools,0,8)),12,Paper,0);
+            var area=Box(Col(attachment,editor,Gap(ChatActions(),0,8)),12,Paper,0);
             AllowDrop=true;
             PreviewDragOver-=DragFiles;PreviewDragOver+=DragFiles;
             PreviewDrop-=DropFiles;PreviewDrop+=DropFiles;

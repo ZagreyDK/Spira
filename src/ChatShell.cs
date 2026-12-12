@@ -137,7 +137,7 @@ internal partial class Shell {
         return Gap(section,0,7);
     }
     string SupportReport(PointData? sample) {
-        var sb=new StringBuilder("Spira 0.3   ·   "+Environment.MachineName+Environment.NewLine);
+        var sb=new StringBuilder("Spira 0.3.1   ·   "+Environment.MachineName+Environment.NewLine);
         sb.AppendLine(Report(store,sample));
         foreach(string key in new[]{"anomaly","events"}){
             try{

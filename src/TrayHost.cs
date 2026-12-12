@@ -33,7 +33,7 @@ internal sealed class TrayHost:IDisposable {
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Настройки",null,(_,_)=>settings());
         menu.Items.Add(Paths.Installed?"Выйти из интерфейса":"Выйти и остановить сбор",null,(_,_)=>exit());
-        Icon=new Forms.NotifyIcon{Icon=icon,ContextMenuStrip=menu,Text="Spira 0.3",Visible=true};
+        Icon=new Forms.NotifyIcon{Icon=icon,ContextMenuStrip=menu,Text="Spira 0.3.1",Visible=true};
         menu.Items.Add("Личные сообщения",null,(_,_)=>(chat??show)());
         Icon.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)(chat??show)();};
         Icon.BalloonTipClicked+=(_,_)=> (chat??show)();
@@ -55,7 +55,7 @@ internal sealed class TrayHost:IDisposable {
     string current="Ожидание замера";
     void Display(){
         var line=current+(alerts>0?"   ·   Отклонений "+alerts:"");
-        var hint="Spira 0.3   ·   "+(unread>0?"Непрочитанных "+unread+"   ·   ":"")+line;
+        var hint="Spira 0.3.1   ·   "+(unread>0?"Непрочитанных "+unread+"   ·   ":"")+line;
         Icon.Text=hint[..Math.Min(125,hint.Length)];load.Text=line;
     }
     public void Alerts(int count){alerts=count;Display();}

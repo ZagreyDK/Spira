@@ -8,7 +8,7 @@
   <ApplicationIcon>Spira.ico</ApplicationIcon>
   <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   <AssemblyName>Spira</AssemblyName>
-  <Version>0.3.0</Version>
+  <Version>0.3.1</Version>
   <Product>Spira</Product>
   <Company>Spira</Company>
   <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>

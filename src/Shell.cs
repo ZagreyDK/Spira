@@ -72,7 +72,7 @@ internal partial class Shell:Window {
     static Border Divider()=>new(){Height=1,Background=Edge,Margin=Insets(0,12,0,12)};
     public Shell(bool test=false){
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
-        Title="Spira 0.3";Width=Math.Min(1250,SystemParameters.WorkArea.Width);Height=Math.Min(855,SystemParameters.WorkArea.Height);MinWidth=Math.Min(955,SystemParameters.WorkArea.Width);MinHeight=Math.Min(590,SystemParameters.WorkArea.Height);WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        Title="Spira 0.3.1";Width=Math.Min(1250,SystemParameters.WorkArea.Width);Height=Math.Min(855,SystemParameters.WorkArea.Height);MinWidth=Math.Min(955,SystemParameters.WorkArea.Width);MinHeight=Math.Min(590,SystemParameters.WorkArea.Height);WindowStartupLocation=WindowStartupLocation.CenterScreen;
         FontFamily=new FontFamily("Segoe UI");UseLayoutRounding=true;Icon=BitmapFrame.Create(new Uri("pack://application:,,,/Spira.ico"));
         TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
         Dark=!test&&F.Exists(themeFile)&&F.ReadAllText(themeFile)=="cosmos";

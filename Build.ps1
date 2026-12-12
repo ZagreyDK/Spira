@@ -4,7 +4,7 @@ $ErrorActionPreference="Stop"
 Set-Location -LiteralPath $PSScriptRoot
 $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
 $env:DOTNET_ROLL_FORWARD='Major'
-$version='0.3.0'
+$version='0.3.1'
 $out=Join-Path $PSScriptRoot 'artifacts'
 $portable=Join-Path $out 'Portable'
 $null=New-Item -ItemType Directory -Force -Path $out,$portable
