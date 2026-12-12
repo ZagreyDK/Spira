@@ -4,7 +4,7 @@ $ErrorActionPreference="Stop"
 Set-Location -LiteralPath $PSScriptRoot
 $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
 $env:DOTNET_ROLL_FORWARD='Major'
-$version='0.1.0'
+$version='0.2.0'
 $out=Join-Path $PSScriptRoot 'artifacts'
 $portable=Join-Path $out 'Portable'
 $null=New-Item -ItemType Directory -Force -Path $out,$portable
@@ -30,8 +30,9 @@ $nugetRoot=(Get-Content 'src/obj/project.assets.json' -Raw | ConvertFrom-Json).p
 $notice=Join-Path $portable 'NOTICE.txt'
 @'
 Spira
-Microsoft .NET Runtime, Windows Desktop, Microsoft.Data.Sqlite and System.ServiceProcess.ServiceController
+Microsoft .NET Runtime, Windows Desktop, Microsoft.Data.Sqlite, Microsoft.Extensions, System.Management and System.ServiceProcess.ServiceController
 Copyright (c) .NET Foundation and contributors. Copyright (c) Microsoft Corporation. MIT.
+PDFsharp-WPF 6.2.2: Copyright (c) 2025 empira. MIT, text below.
 SQLitePCLRaw package family including e_sqlite3: Copyright 2014-2024 SourceGear, LLC. Apache License 2.0.
 SQLite engine: public domain.
 '@ | Set-Content -LiteralPath $notice -Encoding utf8
