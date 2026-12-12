@@ -9,7 +9,7 @@ namespace Spira;
 
 internal partial class Shell {
     static string Report(Store db,PointData? current){
-        var b=new StringBuilder("Spira 0.1.0  ·  Локальная диагностика\n");
+        var b=new StringBuilder("Spira 0.2.0  ·  Локальная диагностика\n");
         var drive=Inspect.SystemDrive;
         b.AppendLine($"Windows {Environment.OSVersion.Version} x64   ·   логических процессоров {Environment.ProcessorCount}");
         b.AppendLine($"ОЗУ {Probe.Ram().total:N1} ГиБ   ·   системный диск {MB(drive.AvailableFreeSpace)} свободно из {MB(drive.TotalSize)}");
@@ -63,7 +63,7 @@ internal partial class Shell {
         }
         var buttons=Row();
         foreach(var (label,id) in new[]{"Сводка","Ошибки Windows","Автозагрузка","Изменения ПО"}.Select((x,i)=>(x,i))){
-            buttons.Children.Add(Gap(Button(label,()=>Run(id),true),0,0,10));
+            buttons.Children.Add(Gap(Button(label,()=>{if(id==1)Go(10);else if(id==2)Go(9);else Run(id);},true),0,0,10));
         }
         view.Children.Add(Box(Col(buttons,Divider(),result)));
         ShowBody(view);Run(0);
@@ -72,7 +72,7 @@ internal partial class Shell {
     string? baseFile;
     void Snapshots(){
         var result=Col();
-        var buttons=Row();
+        var buttons=new WrapPanel();
         var body=Col(Heading("Снимки","Локальные файлы JSON"));
         var paths=Directory.Exists(SnapDir)?Directory.GetFiles(SnapDir,"*.json").OrderByDescending(x=>x).ToArray():Array.Empty<string>();
         var statusLine=Info("Выберите базу и сравните её с текущим состоянием или другим снимком.");
@@ -161,7 +161,8 @@ internal partial class Shell {
             var picker=new OpenFolderDialog{Title="Выберите локальную папку для анализа"};
             if(picker.ShowDialog(this)==true)Measure(picker.FolderName,false);
         },true),Gap(Button("Проверить Temp",()=>Measure(Path.GetTempPath(),true)),8),Gap(Button("Остановить",()=>scan?.Cancel()),8));
-        ShowBody(Col(Heading("Диски","Анализ без удаления"),Box(drives),Gap(Box(Col(controls,Gap(note,0,15),area,Divider(),Info("До 20 крупнейших элементов. Логические размеры могут включать жёсткие ссылки несколько раз. Ссылки на каталоги, недоступные и облачные файлы могут быть пропущены. Содержимое Temp может быть нужно запущенным приложениям."))),0,16)));
+        var physical=Col();FillSheet(physical,"disk",epoch);
+        ShowBody(Col(Heading("Диски","Анализ без удаления"),Box(drives),Gap(physical,0,16),Gap(Box(Col(controls,Gap(note,0,15),area,Divider(),Info("До 20 крупнейших элементов. Логические размеры могут включать жёсткие ссылки несколько раз. Ссылки на каталоги, недоступные и облачные файлы могут быть пропущены. Содержимое Temp может быть нужно запущенным приложениям."))),0,16)));
     }
     async Task ApplyAdmin(string args){
         var info=new ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=true,Verb="runas",Arguments="--apply "+args};
@@ -174,7 +175,7 @@ internal partial class Shell {
         try{cfg=Policy.Load(Paths.Root);}catch{cfg=new();}
         int seconds=cfg.Seconds,days=cfg.Days;
         var options=Col(Gap(H("Сбор показателей"),0,0,0,7));
-        var state=Info((running?"Сбор работает":"Сбор остановлен")+"   ·   "+(Paths.Installed?"Служба Spira Agent":"Только при открытом приложении"));
+        var state=Info((running?"Сбор работает":"Сбор остановлен")+"   ·   "+(Paths.Installed?"Служба Spira Agent":"Пока программа работает, в том числе в трее"));
         var feedback=Info("");
         void Options(string label,int[] choices,Func<int> get,Action<int> set){
             var row=Row();
@@ -220,7 +221,7 @@ internal partial class Shell {
                 backupResult.Text="Проверено   ·   "+dest;
             }catch(Exception e){backupResult.Text="Копия не завершена. "+e.Message;}
         }
-        ShowBody(Col(Heading("Настройки","Spira 0.1.0   /   x64"),Box(options),
+        ShowBody(Col(Heading("Настройки","Spira 0.2.0   /   x64"),TraySettings(),Gap(Box(options),0,16),
             Gap(Box(Col(Split(H("Данные на этом компьютере"),Button("Резервная копия",Backup,true)),backupResult,Gap(Info($"История   ·   {size}   ·   {store.FileName}"),0,11),
             Gap(Info("Снимки   ·   "+SnapDir),0,8),Divider(),
             Info("Показатели собираются локально. Раз в минуту сохраняются имена пяти доступных процессов и нагрузка, раз в час проверяется список установленного ПО. Эти списки доступны пользователям данного ПК."),

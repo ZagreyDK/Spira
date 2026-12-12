@@ -8,7 +8,7 @@
   <ApplicationIcon>Spira.ico</ApplicationIcon>
   <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   <AssemblyName>Spira</AssemblyName>
-  <Version>0.1.0</Version>
+  <Version>0.2.0</Version>
   <Product>Spira</Product>
   <Company>Spira</Company>
   <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
@@ -20,9 +20,11 @@
   <DebugType>embedded</DebugType>
  </PropertyGroup>
  <ItemGroup>
-  <Resource Include="Logo.png"/>
-  <Resource Include="Spira.ico"/>
-  <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16"/>
-  <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16"/>
+  <PackageReference Include="PDFsharp-WPF" Version="6.2.2" />
+  <PackageReference Include="System.Management" Version="10.0.16" />
+  <Resource Include="Logo.png" />
+  <Resource Include="Spira.ico" />
+  <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
  </ItemGroup>
 </Project>

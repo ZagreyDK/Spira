@@ -39,16 +39,25 @@ internal static class Program {
                 }
                 return 3;
             }
+            if(args.Length==1&&args[0]=="--disk-health"){
+                var summary=Catalog.Load("disk");
+                var lines=summary.Rows.Select(r=>string.Join("\n",r.Select((v,i)=>summary.Headers[i]+"    "+v)));
+                MessageBox.Show((summary.Rows.Count==0?"Нет доступных устройств.":string.Join("\n\n",lines))+"\n\n"+summary.Note,"Spira · Состояние дисков");
+                return 0;
+            }
             if(args.Length!=0)return 4;
+            using var wake=new EventWaitHandle(false,EventResetMode.AutoReset,Paths.Installed?@"Local\Spira.Installed.Show":@"Local\Spira.Portable.Show");
             using var guard=new Mutex(true,Paths.Installed?@"Local\Spira.Installed":@"Local\Spira.Portable",out var first);
-            if(!first){MessageBox.Show("Окно Spira уже запущено в этом сеансе.","Spira");return 0;}
+            if(!first){wake.Set();return 0;}
             Directory.CreateDirectory(Paths.Profile);
             var app=new Application();
             app.DispatcherUnhandledException+=(_,e)=>{
                 e.Handled=true;
                 Paths.Fault(Paths.Profile,e.Exception);MessageBox.Show(e.Exception.Message,"Spira");
             };
-            var window=new Shell();app.Run(window);
+            var window=new Shell();
+            var registration=ThreadPool.RegisterWaitForSingleObject(wake,(_,_)=>window.Dispatcher.BeginInvoke(window.Restore),null,Timeout.Infinite,false);
+            try{app.Run(window);}finally{registration.Unregister(null);}
             return 0;
         }catch(Exception e){
             if(args.Length==0)MessageBox.Show("Не удалось запустить Spira. Проверьте права на запись и свободное место."+Environment.NewLine+e.Message,"Spira");

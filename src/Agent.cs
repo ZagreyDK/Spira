@@ -56,7 +56,7 @@ public sealed record PointData(long Time, double? Cpu,double Ram,double? Gpu,dou
     public double? Metric(int id)=>id switch{0=>Cpu,1=>Ram,2=>Gpu,3=>Disk,4=>Temp,5=>Vram,6=>Rx,7=>Tx,_=>null};
 }
 public sealed record Peak(long Time,double? Value);
-public sealed class Store(string dir){
+public sealed partial class Store(string dir){
     public string FileName=>Path.Combine(dir,"telemetry.db");
     public void Backup(string folder){
         if(!File.Exists(FileName))throw new FileNotFoundException("Ещё нет исходной базы.");
@@ -87,6 +87,7 @@ public sealed class Store(string dir){
             CREATE TABLE IF NOT EXISTS samples(t INTEGER PRIMARY KEY,cpu REAL,ram REAL,gpu REAL,disk REAL,temp REAL,vram REAL,rx REAL,tx REAL,period INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS tasks(t INTEGER PRIMARY KEY,body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS updates(t INTEGER PRIMARY KEY,body TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS links(t INTEGER PRIMARY KEY,state INTEGER NOT NULL);
             PRAGMA user_version=1;
             """;
         c.ExecuteNonQuery();
@@ -110,7 +111,7 @@ public sealed class Store(string dir){
     public void Prune(long cutoff){
         using var db=Open(true);
         using var c=db.CreateCommand();
-        c.CommandText="DELETE FROM samples WHERE t<$t; DELETE FROM tasks WHERE t<$t; DELETE FROM updates WHERE t<$t; PRAGMA incremental_vacuum(128);";
+        c.CommandText="DELETE FROM samples WHERE t<$t; DELETE FROM tasks WHERE t<$t; DELETE FROM updates WHERE t<$t; DELETE FROM links WHERE t<$t; PRAGMA incremental_vacuum(128);";
         Add(c,"$t",cutoff);c.ExecuteNonQuery();
     }
     public void Inventory(long when){
@@ -172,7 +173,7 @@ internal sealed class Collector(string path) : IDisposable {
         try{
             var store=new Store(path);store.Init();
             using var probe=new Probe();
-            long tasks=0,clean=0,scan=0;
+            long tasks=0,clean=0,scan=0,link=0;
             Policy? last=null;
             while(!token.IsCancellationRequested){
                 int delay=15;
@@ -184,6 +185,7 @@ internal sealed class Collector(string path) : IDisposable {
                     store.Record(data,now>=tasks);
                     Current=data with{TopTime=data.Time};Error=null;
                     if(now>=tasks)tasks=now+(data.Cpu==null?1:60);
+                    if(now>=link){link=now+60;store.RecordLink(now,LinkReading.State());}
                     if(now>=scan){scan=now+3600;store.Inventory(now);}
                     if(data.Cpu==null)delay=1;
                 }catch(Exception e){Error=e.Message;Paths.Fault(path,e);}

@@ -20,7 +20,7 @@ internal partial class Shell:Window {
     Collector? local;
     readonly string themeFile=P.Combine(Paths.Profile,"appearance.txt");
     int page,metric,span,epoch;
-    readonly string[] tabs={"Обзор","Диагностика","Снимки","Диски","Настройки"};
+    readonly string[] tabs={"Обзор","Диагностика","Снимки","Диски","Настройки","Паспорт ПК","Программы","Сеть","Аккумулятор","Автозагрузка","События","Аномалии","Экспорт"};
     readonly string[] names={"Процессор","Память","Видеокарта","Диск","Температура видеокарты","Видеопамять","Приём данных","Передача данных"};
     readonly string[] units={"%","%","%","%","°C","МиБ","Мбит/с","Мбит/с"};
     readonly int[] spans={3600,86400,604800};
@@ -72,43 +72,34 @@ internal partial class Shell:Window {
     static Border Divider()=>new(){Height=1,Background=Edge,Margin=Insets(0,12,0,12)};
     public Shell(bool test=false){
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
-        Title="Spira";Width=1110;Height=808;MinWidth=880;MinHeight=610;WindowStartupLocation=WindowStartupLocation.CenterScreen;
+        Title="Spira 0.2";Width=Math.Min(1250,SystemParameters.WorkArea.Width);Height=Math.Min(855,SystemParameters.WorkArea.Height);MinWidth=Math.Min(955,SystemParameters.WorkArea.Width);MinHeight=Math.Min(590,SystemParameters.WorkArea.Height);WindowStartupLocation=WindowStartupLocation.CenterScreen;
         FontFamily=new FontFamily("Segoe UI");UseLayoutRounding=true;Icon=BitmapFrame.Create(new Uri("pack://application:,,,/Spira.ico"));
         TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
         Dark=!test&&F.Exists(themeFile)&&F.ReadAllText(themeFile)=="cosmos";
         if(!test&&!Paths.Installed)StartPortable();
         if(test)return;
+        SetupTray();
         LayoutShell();
         Loaded+=async (_,_)=>{await RefreshData();timer.Start();};
         timer.Tick+=async (_,_)=>await RefreshData();
-        Closed+=(_,_)=>{closed=true;timer.Stop();scan?.Cancel();local?.Dispose();};
+        Closed+=(_,_)=>{closed=true;tray?.Dispose();timer.Stop();scan?.Cancel();local?.Dispose();};
     }
     void StartPortable(){local=new Collector(Paths.Root);local.Start();}
     void LayoutShell(){
         Background=Bg;Foreground=Palette.Text;
         if(Content is DockPanel previous)previous.Children.Clear();
         if(status.Parent is Panel old)old.Children.Remove(status);
-        var left=Row(new Image{Source=logo,Width=39,Height=39},Gap(Text("SPIRA",21,null,true),11));
-        var nav=Row();
-        for(int i=0;i<tabs.Length;i++){
-            int idx=i;
-            var label=Text(tabs[i],14,page==i?Main:Sub,true);
-            var border=new Border{Child=label,BorderThickness=Insets(0,0,0,3),Padding=Insets(1,3,1),BorderBrush=page==i?Main:Brushes.Transparent};
-            nav.Children.Add(Gap(Click(border,()=>Go(idx),tabs[i]),0,0,Width<980?12:21));
-        }
-        var mode=Box(Glyph(Dark?"\uE706":"\uE708"),10,Bg,10);
-        var right=Row(Click(mode,()=>{Dark=!Dark;Paths.Write(themeFile,Dark?"cosmos":"light");LayoutShell();},
-            Dark?"Светлая тема":"Тёмно-синяя тема"),Gap(status,14));
-        right.VerticalAlignment=V.Center;
-        var head=Split(Row(Gap(left,0,0,Width<980?28:46),nav),right);
-        var top=Box(head,0,Paper,0);top.Padding=Insets(22,0,22);top.Height=72;
-        var dock=new DockPanel{Background=Bg};DockPanel.SetDock(top,Dock.Top);dock.Children.Add(top);dock.Children.Add(center);Content=dock;
+        var dock=new DockPanel{Background=Bg};
+        var bar=Navigation();
+        DockPanel.SetDock(bar,Dock.Left);dock.Children.Add(bar);
+        dock.Children.Add(center);Content=dock;
         UpdateState();DrawPage();
     }
     void Go(int selected){
         if(page!=selected){scan?.Cancel();center.Content=null;page=selected;LayoutShell();}
     }
     void UpdateState(){
+        tray?.Update(last,running,notice);
         bool recent=last!=null && Paths.Now-last.Time<=last.Period*2+10;
         status.Text=running?(Paths.Installed?"●  Spira Agent":"●  Локально"):"●  Остановлен";
         status.Foreground=running&&recent&&notice==""?Good:Hot;
@@ -129,18 +120,19 @@ internal partial class Shell:Window {
             running=read.active;last=read.sample;notice=read.problem;
             if(running&&last!=null&&Paths.Now-last.Time>last.Period*2+10)notice="Замеры не обновляются. Проверьте Spira Agent и журнал last-error.log.";
             UpdateState();
-            if(page==0&&(prior!=last?.Time||prevNotice!=notice||last==null))Overview();
+            if(Paths.Now>=nextAnalysis)_=AnalyzeNow();
+            if(page==0&&IsVisible&&(prior!=last?.Time||prevNotice!=notice||last==null))Overview();
         }catch(Exception e){notice=e.Message;running=false;UpdateState();if(page==0)Overview();}
         finally{busy=false;}
     }
     void DrawPage(){
         scan?.Cancel();epoch++;
-        switch(page){case 0:Overview();break;case 1:Diagnosis();break;case 2:Snapshots();break;case 3:Disks();break;case 4:Settings();break;}
+        switch(page){case 0:Overview();break;case 1:Diagnosis();break;case 2:Snapshots();break;case 3:Disks();break;case 4:Settings();break;case 11:Anomalies();break;case 12:ExportPage();break;default:CatalogView();break;}
     }
     void ShowBody(FrameworkElement content){
         var previous=center.Content as ScrollViewer;double offset=previous?.VerticalOffset??0;
         var scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,
-            Content=Gap(content,26,23,26,24),Focusable=false};
+            Content=Gap(content,23,21,23,24),Focusable=false};
         center.Content=scroll;
         if(offset>0)scroll.ScrollToVerticalOffset(offset);
     }
@@ -164,7 +156,7 @@ internal partial class Shell:Window {
         int rev=++epoch;
         var now=Paths.Now;long from=now-spans[span];var sample=last;
         int k=metric;var unit=units[k];
-        var heading=Heading("Обзор системы","Этот компьютер   /   Windows "+(Environment.OSVersion.Version.Build>=22000?"11":"10"));
+        var heading=Heading("Обзор системы","Windows "+(Environment.OSVersion.Version.Build>=22000?"11":"10")+"    /    "+(Paths.Installed?"Служба":"Переносная версия"));
         var ranges=Row();ranges.VerticalAlignment=V.Center;
         for(int i=0;i<3;i++){int j=i;ranges.Children.Add(Gap(Button(new[]{"1 ч","24 ч","7 дней"}[i],()=>{span=j;Overview();},i==span,true),4));}
         var history=Col(Split(Col(Info(names[k]),Text(Value(sample?.Metric(k),unit),31,null,true)),ranges));
@@ -213,7 +205,7 @@ internal partial class Shell:Window {
         var lhs=Col(Box(history),Gap(Box(list),0,16));
         rhs.Children.Add(Gap(Box(Col(Text("Последний замер",13,Sub),Gap(Text(sample==null?"Ожидание…":Paths.At(sample.Time).ToString("dd MMM, HH:mm:ss"),16,null,true),0,7),
             Gap(Info(sample==null?"":$"Интервал   {sample.Period} с"),0,6))),0,16));
-        body.Children.Add(Split(Gap(lhs,0,0,18),rhs,ActualWidth>1000?282:235));
+        body.Children.Add(Split(Gap(lhs,0,0,18),rhs,ActualWidth>1150?266:205));
         ShowBody(body);
     }
     async void PointDetails(long at){
